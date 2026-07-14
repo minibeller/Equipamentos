@@ -4,6 +4,8 @@ include 'conexao.php';
 include 'menu.php';
 
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+// Query 1: Dados do Equipamento
 $sql = "SELECT * FROM equipamentos WHERE id_equipamentos = $id";
 $result = $conn->query($sql);
 
@@ -25,6 +27,12 @@ if ($result && $result->num_rows > 0) {
     echo "<div class='container mt-5'><div class='alert alert-danger'>Equipamento não encontrado.</div></div>";
     exit;
 }
+
+
+// Query 2: Buscar histórico de manutenções cadastradas para este ID
+$sql_manu = "SELECT * FROM manutencao WHERE equipamentos_id_equipamentos = $id_equipamentos ORDER BY data DESC";
+
+$result_manu = $conn->query($sql_manu);
 ?>
 
 <div class="container mt-5" style="max-width: 750px;">
@@ -52,28 +60,70 @@ if ($result && $result->num_rows > 0) {
                 <div class="list-group-item"><b class="text-secondary">OBSERVAÇÃO:</b> <?php echo !empty($observacao) ? $observacao : '-'; ?></div>
             </div>
         </div>
+        <div id="secao-manutencao" class="row  pt-2">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="text-center p-2 mb-0 fw-bold text-white text-uppercase" style="background-color: #3e4095;">
+                     Histórico de Intervenções e Manutenções
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-center mb-0" style="font-size: 0.9rem;">
+                            <thead class="table-light text-uppercase text-secondary small">
+                                <tr>
+                                    <th scope="col" style="width: 20%;">Data</th>
+                                    <th scope="col" style="width: 35%;">Acessórios Presentes</th>
+                                    <th scope="col" style="width: 45%;" class="text-start">Observação / Defeito</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php
+                                if ($result_manu && $result_manu->num_rows > 0) {
+                                    while ($manu = $result_manu->fetch_assoc()) {
+                                        // Formata data do banco (AAAA-MM-DD) para BR (DD/MM/AAAA)
+                                        $data_br = (!empty($manu['data']) && $manu['data'] != '0000-00-00') ? date('d/m/Y', strtotime($manu['data'])) : '-';
+                                        
+                                        // Filtra os acessórios selecionados
+                                        $acessorios = [];
+                                        if (!empty($manu['capa'])) $acessorios[] = "<span class='badge bg-secondary'>Capa</span>";
+                                        if (!empty($manu['pelicula'])) $acessorios[] = "<span class='badge bg-info text-dark'>Película</span>";
+                                        if (!empty($manu['carregador'])) $acessorios[] = "<span class='badge bg-dark'>Carregador</span>";
+                                        
+                                        $exibir_acessorios = !empty($acessorios) ? implode(' ', $acessorios) : "<span class='text-muted small italic'>Nenhum</span>";
+                                        ?>
+                                        <tr>
+                                            <td class="font-monospace fw-bold"><?php echo $data_br; ?></td>
+                                            <td><?php echo $exibir_acessorios; ?></td>
+                                            <td class="text-start text-secondary small py-2" style="white-space: pre-line;"><?php echo htmlspecialchars($manu['observacao']); ?></td>
+                                        </tr>
+                                        <?php
+                                    }
+                                } else {
+                                    echo "<tr><td colspan='3' class='text-center text-muted py-4 small italic'><i class='fas fa-check-circle text-success me-1'></i> Este equipamento nunca deu entrada em manutenção.</td></tr>";
+                                }
+                                ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col-sm-6 mb-2">
+    <div class="row mt-2 mb-5" >
+        <div class="col-sm-4 mb-2">
             <a href="manu_equipmento.php?id=<?php echo $id_equipamentos; ?>" class="btn btn-info text-white w-100 fw-semibold">
-                MANUTENÇÃO EQUIPAMENTO
+                ADICIONAR ACESSÓRIOS
             </a>
         </div>
-        <div class="col-sm-6 mb-2">
-            <a href="lista_manu_equipmento.php?id=<?php echo $id_equipamentos; ?>" class="btn btn-warning text-dark w-100 fw-semibold">
-                HISTORICO MANUTENÇÃO EQUIPAMENTO
-            </a>
-        </div>
-    </div>
-
-    <div class="row mb-5">
-        <div class="col-sm-6 mb-2">
+     
+        <div class="col-sm-4 mb-2">
             <a href="his_equipmento.php?id=<?php echo $id_equipamentos; ?>" class="btn btn-secondary w-100">
                 HISTÓRICO EQUIPAMENTO
             </a>
         </div>
-        <div class="col-sm-6 mb-2">
+        <div class="col-sm-4 mb-2">
             <?php if ($status == 'ATIVO'): ?>
                 <a href="del_vendedor.php?id=<?php echo $id_equipamentos; ?>" class="btn btn-danger w-100">
                     DESVINCULAR VENDEDOR
@@ -85,4 +135,9 @@ if ($result && $result->num_rows > 0) {
             <?php endif; ?>
         </div>
     </div>
+
+    
 </div>
+
+</body>
+</html>
